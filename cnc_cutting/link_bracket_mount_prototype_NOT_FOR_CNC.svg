@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="850" viewBox="0 0 1200 850">
+  <rect width="1200" height="850" fill="#f3f6f9"/>
+  <g font-family="sans-serif" fill="#223747">
+    <text x="40" y="46" font-size="27" font-weight="bold">Bracket-mounted link plate · prototype</text>
+    <text x="40" y="75" font-size="16" fill="#b13d29">NOT FOR CNC · dimensions and connection are unverified assumptions</text>
+  </g>
+  <rect x="30" y="95" width="510" height="660" rx="12" fill="#fff" stroke="#d1dce4"/>
+  <rect x="560" y="95" width="610" height="660" rx="12" fill="#fff" stroke="#d1dce4"/>
+  <g font-family="sans-serif" fill="#223747">
+    <text x="55" y="132" font-size="20" font-weight="bold">Plate plan view · mm</text>
+    <text x="585" y="132" font-size="20" font-weight="bold">Proposed connection</text>
+  </g>
+  <!-- The plate geometry uses the same dimensions and coordinates as the prototype DXF. -->
+  <g transform="translate(130 160) scale(3)">
+    <rect width="35" height="160" rx="4" fill="#cbd7dd" stroke="#536a7b" stroke-width="0.8"/>
+    <rect x="12" y="60" width="11" height="40" fill="#fff" stroke="#b53f2b" stroke-width="0.7"/>
+    <g fill="#fff" stroke="#197893" stroke-width="0.7">
+      <circle cx="5.5" cy="6" r="1.05"/><circle cx="29.5" cy="6" r="1.05"/>
+      <circle cx="5.5" cy="44" r="1.05"/><circle cx="29.5" cy="44" r="1.05"/>
+      <circle cx="5.5" cy="116" r="1.05"/><circle cx="29.5" cy="116" r="1.05"/>
+      <circle cx="5.5" cy="154" r="1.05"/><circle cx="29.5" cy="154" r="1.05"/>
+    </g>
+    <g stroke="#c18930" stroke-width="0.5" stroke-dasharray="2 2">
+      <line x1="0" y1="25" x2="35" y2="25"/><line x1="0" y1="135" x2="35" y2="135"/>
+    </g>
+  </g>
+  <g font-family="sans-serif" font-size="15" fill="#334d5e">
+    <text x="265" y="210">4 × Ø2.1 mm</text>
+    <text x="265" y="234">24 × 38 mm pattern*</text>
+    <text x="265" y="257">Pattern centre</text>
+    <text x="265" y="430">11 × 40 mm slot</text>
+    <text x="265" y="563">4 × Ø2.1 mm</text>
+    <text x="265" y="590">Pattern centre</text>
+    <text x="55" y="681">Plate: 35 × 160 mm · corners R4</text>
+    <text x="55" y="706">Pattern centres: 110 mm apart</text>
+    <text x="55" y="730" fill="#b13d29">This is NOT necessarily joint-axis spacing.</text>
+  </g>
+  <g stroke="#718a99" stroke-width="1.5" fill="none">
+    <path d="M253 225H240"/><path d="M253 563H240"/>
+    <path d="M255 252L245 235"/><path d="M255 585L245 565"/>
+  </g>
+
+  <!-- Illustrative stack; orientations and attachment hardware are not dimensioned. -->
+  <g transform="translate(615 190)">
+    <path d="M20 5h16v104h228V5h16v122H20z" fill="#687985" stroke="#3b4e5a" stroke-width="3"/>
+    <circle cx="28" cy="46" r="8" fill="#e1e9ed" stroke="#344754" stroke-width="2"/>
+    <circle cx="272" cy="46" r="8" fill="#e1e9ed" stroke="#344754" stroke-width="2"/>
+    <rect x="65" y="12" width="170" height="82" rx="6" fill="#1e272d" stroke="#070a0d" stroke-width="3"/>
+    <rect x="78" y="24" width="144" height="55" rx="3" fill="#303f49" stroke="#788c97"/>
+    <text x="150" y="48" text-anchor="middle" font-family="sans-serif" font-size="15" font-weight="bold" fill="#eaf0f3">DYNAMIXEL</text>
+    <text x="150" y="68" text-anchor="middle" font-family="sans-serif" font-size="16" font-weight="bold" fill="#cbdde6">AX-12A</text>
+    <path d="M36 46h29M235 46h29" stroke="#dfb64f" stroke-width="6"/>
+    <path d="M87 128v55M213 128v55" stroke="#6b8797" stroke-width="2" stroke-dasharray="5 5"/>
+    <rect x="2" y="184" width="296" height="20" rx="3" fill="#cbd7dd" stroke="#536a7b" stroke-width="2"/>
+    <circle cx="87" cy="194" r="5" fill="#fff" stroke="#197893" stroke-width="2"/>
+    <circle cx="213" cy="194" r="5" fill="#fff" stroke="#197893" stroke-width="2"/>
+  </g>
+  <g font-family="sans-serif" font-size="16" fill="#334d5e">
+    <text x="625" y="430">Servo horn / opposite support → bracket sides</text>
+    <text x="625" y="455">Bracket base → link plate through matching holes</text>
+    <text x="625" y="493">The same assumed pattern is repeated at both ends.</text>
+    <text x="625" y="538" font-weight="bold" fill="#b13d29">Before manufacturing, verify:</text>
+    <text x="625" y="566">• bracket base holes, size, PEM nuts and fasteners;</text>
+    <text x="625" y="592">• joint-axis offsets, link fit and motion clearance;</text>
+    <text x="625" y="618">• plate thickness, loads and minimum edge distance;</text>
+    <text x="625" y="644">• assembly layout and number of plates.</text>
+    <text x="625" y="690">* The 24 × 38 mm pattern is from the old DXF,</text>
+    <text x="625" y="713">not a verified SSB-Short drawing.</text>
+  </g>
+  <g font-family="sans-serif" font-size="14" fill="#b13d29">
+    <text x="40" y="790">The Ø22 mm horn cutouts and the conflicting horn bolt holes were removed; no horn connection is implied.</text>
+    <text x="40" y="815">The original DXFs are unchanged. Prototype DXF contains ONE plate, not a CNC-ready nesting.</text>
+  </g>
+</svg>
