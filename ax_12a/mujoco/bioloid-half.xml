@@ -1,0 +1,118 @@
+<mujoco model="bioloid-half">
+  <compiler angle="radian" autolimits="true"/>
+  <option timestep="0.002" integrator="implicitfast" gravity="0 0 -9.81"/>
+
+  <default>
+    <joint limited="true" damping="0.05" armature="0.01"/>
+    <geom contype="1" conaffinity="1" friction="1.0 0.005 0.0001"
+          solref="0.005 1" solimp="0.9 0.95 0.001"/>
+  </default>
+
+  <worldbody>
+    <light name="key" pos="0 -1 2" dir="0 0.5 -1"/>
+    <geom name="ground" type="plane" size="5 5 0.1" rgba="0.25 0.28 0.32 1"/>
+
+    <body name="base_link" pos="0 0 0.29">
+      <freejoint name="root"/>
+      <geom name="pelvis_collision" type="box" size="0.025 0.055 0.05"
+            mass="0.45" rgba="0.1 0.2 0.8 1"/>
+
+      <body name="left_hip_link" pos="0 0.039 -0.07">
+        <joint name="left_hip_joint" type="hinge" axis="1 0 0"
+               range="-3.14 3.14"/>
+        <geom name="left_hip_collision" type="cylinder" size="0.025 0.02"
+              mass="0.06" rgba="0.1 0.2 0.8 1"/>
+
+        <body name="left_thigh_link" pos="0.016 0 -0.045">
+          <joint name="left_thigh_joint" type="hinge" axis="0 1 0"
+                 range="-3.14 3.14"/>
+          <geom name="left_thigh_collision" type="capsule"
+                fromto="0 0 0 0 0 -0.076" size="0.017"
+                mass="0.11" rgba="0.1 0.2 0.8 1"/>
+
+          <body name="left_knee_link" pos="0 0 -0.076">
+            <joint name="left_knee_joint" type="hinge" axis="0 1 0"
+                   range="-3.14 3.14"/>
+            <geom name="left_knee_collision" type="box"
+                  size="0.024 0.022 0.02" mass="0.07"
+                  rgba="0.1 0.2 0.8 1"/>
+
+            <body name="left_ankle_link" pos="0 0 -0.0765">
+              <geom name="left_ankle_collision" type="cylinder"
+                    size="0.02 0.018" mass="0.04"
+                    rgba="0.1 0.2 0.8 1"/>
+
+              <body name="left_foot_link" pos="-0.015 0 0">
+                <joint name="left_foot_joint" type="hinge" axis="1 0 0"
+                       range="-3.14 3.14"/>
+                <geom name="left_foot_collision" type="box"
+                      pos="0.012 0 -0.01" size="0.055 0.03 0.012"
+                      mass="0.1" rgba="0.1 0.2 0.8 1"/>
+                <site name="left_foot_site" pos="0.012 0 -0.022"
+                      size="0.005" rgba="1 0 0 1"/>
+              </body>
+            </body>
+          </body>
+        </body>
+      </body>
+
+      <body name="right_hip_link" pos="0 -0.039 -0.07">
+        <joint name="right_hip_joint" type="hinge" axis="1 0 0"
+               range="-3.14 3.14"/>
+        <geom name="right_hip_collision" type="cylinder" size="0.025 0.02"
+              mass="0.06" rgba="0.1 0.2 0.8 1"/>
+
+        <body name="right_thigh_link" pos="0.016 0 -0.045">
+          <joint name="right_thigh_joint" type="hinge" axis="0 1 0"
+                 range="-3.14 3.14"/>
+          <geom name="right_thigh_collision" type="capsule"
+                fromto="0 0 0 0 0 -0.076" size="0.017"
+                mass="0.11" rgba="0.1 0.2 0.8 1"/>
+
+          <body name="right_knee_link" pos="0 0 -0.076">
+            <joint name="right_knee_joint" type="hinge" axis="0 1 0"
+                   range="-3.14 3.14"/>
+            <geom name="right_knee_collision" type="box"
+                  size="0.024 0.022 0.02" mass="0.07"
+                  rgba="0.1 0.2 0.8 1"/>
+
+            <body name="right_ankle_link" pos="0 0 -0.0765">
+              <geom name="right_ankle_collision" type="cylinder"
+                    size="0.02 0.018" mass="0.04"
+                    rgba="0.1 0.2 0.8 1"/>
+
+              <body name="right_foot_link" pos="-0.015 0 0">
+                <joint name="right_foot_joint" type="hinge" axis="1 0 0"
+                       range="-3.14 3.14"/>
+                <geom name="right_foot_collision" type="box"
+                      pos="0.012 0 -0.01" size="0.055 0.03 0.012"
+                      mass="0.1" rgba="0.1 0.2 0.8 1"/>
+                <site name="right_foot_site" pos="0.012 0 -0.022"
+                      size="0.005" rgba="1 0 0 1"/>
+              </body>
+            </body>
+          </body>
+        </body>
+      </body>
+    </body>
+  </worldbody>
+
+  <actuator>
+    <position name="left_hip_act" joint="left_hip_joint"
+              kp="10" kv="0.5" ctrlrange="-3.14 3.14" forcerange="-1.5 1.5"/>
+    <position name="left_thigh_act" joint="left_thigh_joint"
+              kp="10" kv="0.5" ctrlrange="-3.14 3.14" forcerange="-1.5 1.5"/>
+    <position name="left_knee_act" joint="left_knee_joint"
+              kp="10" kv="0.5" ctrlrange="-3.14 3.14" forcerange="-1.5 1.5"/>
+    <position name="left_foot_act" joint="left_foot_joint"
+              kp="10" kv="0.5" ctrlrange="-3.14 3.14" forcerange="-1.5 1.5"/>
+    <position name="right_hip_act" joint="right_hip_joint"
+              kp="10" kv="0.5" ctrlrange="-3.14 3.14" forcerange="-1.5 1.5"/>
+    <position name="right_thigh_act" joint="right_thigh_joint"
+              kp="10" kv="0.5" ctrlrange="-3.14 3.14" forcerange="-1.5 1.5"/>
+    <position name="right_knee_act" joint="right_knee_joint"
+              kp="10" kv="0.5" ctrlrange="-3.14 3.14" forcerange="-1.5 1.5"/>
+    <position name="right_foot_act" joint="right_foot_joint"
+              kp="10" kv="0.5" ctrlrange="-3.14 3.14" forcerange="-1.5 1.5"/>
+  </actuator>
+</mujoco>
