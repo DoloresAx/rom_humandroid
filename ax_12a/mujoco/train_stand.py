@@ -1,6 +1,11 @@
 from __future__ import annotations
 
 import argparse
+import json
+import platform
+import sys
+import threading
+import time
 from pathlib import Path
 
 import gymnasium as gym
@@ -83,6 +88,7 @@ class StandEnv(gym.Env[np.ndarray, np.ndarray]):
         self.max_episode_steps = MAX_EPISODE_STEPS
         self.episode_steps = 0
         self.viewer = None
+        self.viewer_threads: list[threading.Thread] = []
 
     @staticmethod
     def _euler_to_quaternion(roll: float, pitch: float, yaw: float) -> np.ndarray:
@@ -201,18 +207,25 @@ class StandEnv(gym.Env[np.ndarray, np.ndarray]):
         )
 
         tilt = float(np.arccos(np.clip(up_z, -1.0, 1.0)))
-        terminated = bool(
-            tilt > 0.8
-            or base_position[2] < 0.15
-            or base_position[2] > 0.5
-            or np.linalg.norm(base_position[:2]) > 0.5
-        )
+        if tilt > 0.8:
+            termination_reason = "tilt"
+        elif base_position[2] < 0.15:
+            termination_reason = "height_low"
+        elif base_position[2] > 0.5:
+            termination_reason = "height_high"
+        elif np.linalg.norm(base_position[:2]) > 0.5:
+            termination_reason = "drift"
+        else:
+            termination_reason = None
+        terminated = termination_reason is not None
         truncated = self.episode_steps >= self.max_episode_steps
         info = {
             "base_height": float(base_position[2]),
             "upright": up_z,
             "tilt_radians": tilt,
         }
+        if termination_reason is not None:
+            info["termination_reason"] = termination_reason
 
         if self.render_mode == "human":
             self.render()
@@ -222,40 +235,208 @@ class StandEnv(gym.Env[np.ndarray, np.ndarray]):
         if self.viewer is None or not self.viewer.is_running():
             from mujoco import viewer
 
+            threads_before = set(threading.enumerate())
             self.viewer = viewer.launch_passive(self.model, self.data)
+            self.viewer_threads = [
+                thread
+                for thread in threading.enumerate()
+                if thread not in threads_before
+            ]
         self.viewer.sync()
 
     def close(self) -> None:
         if self.viewer is not None:
             self.viewer.close()
+            for thread in self.viewer_threads:
+                thread.join(timeout=10.0)
+            alive_threads = [
+                thread.name for thread in self.viewer_threads if thread.is_alive()
+            ]
+            if alive_threads:
+                raise RuntimeError(
+                    "MuJoCo viewer threads did not stop: "
+                    + ", ".join(alive_threads)
+                )
             self.viewer = None
+            self.viewer_threads.clear()
 
 
-def train(total_timesteps: int, seed: int, output_dir: Path, render: bool) -> None:
+def package_versions() -> dict[str, str]:
+    import gymnasium
+    import stable_baselines3
+    import torch
+
+    return {
+        "python": platform.python_version(),
+        "executable": sys.executable,
+        "platform": platform.platform(),
+        "gymnasium": gymnasium.__version__,
+        "mujoco": mujoco.__version__,
+        "numpy": np.__version__,
+        "stable_baselines3": stable_baselines3.__version__,
+        "torch": torch.__version__,
+        "cuda_available": str(torch.cuda.is_available()),
+    }
+
+
+def train(
+    total_timesteps: int,
+    seed: int,
+    output_dir: Path,
+    render: bool,
+    resume: Path | None,
+    device: str,
+    checkpoint_freq: int,
+    eval_freq: int,
+    tensorboard_dir: Path,
+) -> None:
     from stable_baselines3 import PPO
+    from stable_baselines3.common.callbacks import CheckpointCallback, EvalCallback
     from stable_baselines3.common.env_checker import check_env
     from stable_baselines3.common.vec_env import DummyVecEnv
 
     check_env(StandEnv(), warn=True)
     env = DummyVecEnv([lambda: StandEnv(render_mode="human" if render else None)])
-    model = PPO(
-        "MlpPolicy",
-        env,
-        seed=seed,
-        verbose=1,
-        n_steps=1024,
-        batch_size=256,
-        learning_rate=3e-4,
-        gamma=0.99,
+    output_dir.mkdir(parents=True, exist_ok=True)
+    tensorboard_dir.mkdir(parents=True, exist_ok=True)
+
+    callbacks = [
+        CheckpointCallback(
+            save_freq=max(checkpoint_freq // env.num_envs, 1),
+            save_path=str(output_dir / "checkpoints"),
+            name_prefix="ppo_standing",
+            save_replay_buffer=False,
+            save_vecnormalize=False,
+        )
+    ]
+    eval_env = StandEnv()
+    callbacks.append(
+        EvalCallback(
+            eval_env,
+            best_model_save_path=str(output_dir / "best"),
+            log_path=str(output_dir / "evaluations"),
+            eval_freq=max(eval_freq // env.num_envs, 1),
+            n_eval_episodes=10,
+            deterministic=True,
+            render=False,
+        )
     )
+
+    if resume is not None:
+        if not resume.is_file():
+            raise FileNotFoundError(f"Checkpoint not found: {resume}")
+        model = PPO.load(resume, env=env, device=device)
+        model.seed(seed)
+    else:
+        model = PPO(
+            "MlpPolicy",
+            env,
+            seed=seed,
+            verbose=1,
+            n_steps=1024,
+            batch_size=256,
+            learning_rate=3e-4,
+            gamma=0.99,
+            device=device,
+            tensorboard_log=str(tensorboard_dir),
+        )
+
+    started_at = time.monotonic()
     try:
-        model.learn(total_timesteps=total_timesteps)
-        output_dir.mkdir(parents=True, exist_ok=True)
+        model.learn(
+            total_timesteps=total_timesteps,
+            callback=callbacks,
+            progress_bar=True,
+            reset_num_timesteps=resume is None,
+            tb_log_name="ppo_standing",
+        )
         model_path = output_dir / "ppo_standing"
         model.save(model_path)
+        metadata = {
+            "checkpoint": str(model_path) + ".zip",
+            "training_steps": total_timesteps,
+            "seed": seed,
+            "resume_from": str(resume) if resume is not None else None,
+            "wall_clock_seconds": round(time.monotonic() - started_at, 3),
+            "versions": package_versions(),
+            "hyperparameters": {
+                "algorithm": "PPO",
+                "n_steps": 1024,
+                "batch_size": 256,
+                "learning_rate": 0.0003,
+                "gamma": 0.99,
+                "action_scale": ACTION_SCALE,
+                "frame_skip": FRAME_SKIP,
+                "max_episode_steps": MAX_EPISODE_STEPS,
+                "target_height": TARGET_HEIGHT,
+            },
+        }
+        (output_dir / "training_metadata.json").write_text(
+            json.dumps(metadata, indent=2) + "\n",
+            encoding="utf-8",
+        )
     finally:
+        eval_env.close()
         env.close()
     print(f"Saved policy to {model_path}.zip")
+
+
+def evaluate(checkpoint: Path, episodes: int, seed: int, render: bool) -> dict[str, object]:
+    from stable_baselines3 import PPO
+
+    if not checkpoint.is_file():
+        raise FileNotFoundError(f"Checkpoint not found: {checkpoint}")
+
+    env = StandEnv(render_mode="human" if render else None)
+    model = PPO.load(checkpoint, env=None, device="auto")
+    episode_rewards: list[float] = []
+    episode_survival_times: list[float] = []
+    termination_counts: dict[str, int] = {
+        "tilt": 0,
+        "height_low": 0,
+        "height_high": 0,
+        "drift": 0,
+    }
+
+    try:
+        for episode in range(episodes):
+            observation, _ = env.reset(seed=seed + episode)
+            episode_reward = 0.0
+            terminated = False
+            truncated = False
+
+            while not terminated and not truncated:
+                action, _ = model.predict(observation, deterministic=True)
+                observation, reward, terminated, truncated, info = env.step(action)
+                episode_reward += float(reward)
+
+            episode_rewards.append(episode_reward)
+            episode_survival_times.append(
+                env.episode_steps * env.model.opt.timestep * env.frame_skip
+            )
+            reason = info.get("termination_reason")
+            if reason in termination_counts:
+                termination_counts[str(reason)] += 1
+    finally:
+        env.close()
+
+    rewards = np.asarray(episode_rewards)
+    survival_times = np.asarray(episode_survival_times)
+    results: dict[str, object] = {
+        "checkpoint": str(checkpoint),
+        "episodes": episodes,
+        "start_seed": seed,
+        "mean_episode_reward": float(rewards.mean()),
+        "min_episode_reward": float(rewards.min()),
+        "max_episode_reward": float(rewards.max()),
+        "mean_survival_seconds": float(survival_times.mean()),
+        "min_survival_seconds": float(survival_times.min()),
+        "max_survival_seconds": float(survival_times.max()),
+        "fall_or_termination_count": sum(termination_counts.values()),
+        "termination_counts": termination_counts,
+    }
+    print(json.dumps(results, indent=2))
+    return results
 
 
 def main() -> None:
@@ -272,10 +453,65 @@ def main() -> None:
         action="store_true",
         help="Open the MuJoCo viewer during training (slower)",
     )
+    parser.add_argument(
+        "--resume",
+        type=Path,
+        help="Resume PPO training from an existing .zip checkpoint",
+    )
+    parser.add_argument(
+        "--device",
+        default="auto",
+        help="PPO device: auto, cpu, or cuda",
+    )
+    parser.add_argument(
+        "--checkpoint-freq",
+        type=int,
+        default=50_000,
+        help="Save a checkpoint every N environment steps",
+    )
+    parser.add_argument(
+        "--eval-freq",
+        type=int,
+        default=50_000,
+        help="Evaluate the best checkpoint every N environment steps",
+    )
+    parser.add_argument(
+        "--tensorboard-dir",
+        type=Path,
+        default=Path(__file__).resolve().parent / "runs" / "tensorboard",
+    )
+    parser.add_argument(
+        "--evaluate",
+        type=Path,
+        help="Evaluate a checkpoint instead of training",
+    )
+    parser.add_argument(
+        "--episodes",
+        type=int,
+        default=100,
+        help="Number of episodes for deterministic evaluation",
+    )
     args = parser.parse_args()
+    if args.evaluate is not None:
+        if args.episodes <= 0:
+            parser.error("--episodes must be positive")
+        evaluate(args.evaluate, args.episodes, args.seed, args.render)
+        return
     if args.steps <= 0:
         parser.error("--steps must be positive")
-    train(args.steps, args.seed, args.output_dir, args.render)
+    if args.checkpoint_freq <= 0 or args.eval_freq <= 0:
+        parser.error("--checkpoint-freq and --eval-freq must be positive")
+    train(
+        args.steps,
+        args.seed,
+        args.output_dir,
+        args.render,
+        args.resume,
+        args.device,
+        args.checkpoint_freq,
+        args.eval_freq,
+        args.tensorboard_dir,
+    )
 
 
 if __name__ == "__main__":
