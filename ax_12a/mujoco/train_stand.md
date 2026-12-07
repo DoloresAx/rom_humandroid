@@ -25,11 +25,11 @@ flowchart TD
     B -- ရှိပါ --> D[evaluate လုပ်မည်]:::eval
 
     C --> E[StandEnv / MuJoCo model ဖွင့်မည်]:::env
-    E --> F[observation 28 ခု / action 8 ခု ပြင်ဆင်မည်]:::env
+    E --> F["observation 28 ခု / action 8 ခု ပြင်ဆင်မည်"]:::env
     F --> G[DummyVecEnv နှင့် PPO တည်ဆောက်မည်]:::train
 
     G --> H[Policy အက်ရှင်ထုတ်မည်]:::train
-    H --> I[action [-1, 1] → ±0.6 target position]:::env
+    H --> I["action [-1, 1] → ±0.6 target position"]:::env
     I --> J[MuJoCo step 5 ကြိမ် လုပ်မည်]:::physics
     J --> K[Observation အသစ်၊ reward နှင့် done ရယူမည်]:::env
     K --> L{Termination / Truncation}:::decision
