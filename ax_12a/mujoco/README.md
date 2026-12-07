@@ -33,9 +33,6 @@ function ကို မထည့်သွင်းထားပါ။ ထိုအ
 Repository အပြင်မဟုတ်ဘဲ repository ပင်မ directory မှ အောက်ပါ command ကို
 အရင်ဆောင်ရွက်ပါ။
 
-```bash
-cd /home/mr_robot/Desktop/Git/rom_humandroid
-```
 
 ### 2. သီးခြား Python environment ဖန်တီးရန်
 
@@ -43,6 +40,7 @@ cd /home/mr_robot/Desktop/Git/rom_humandroid
 အသစ်တစ်ခု ဖန်တီးပါ။
 
 ```bash
+cd /home/mr_robot/Desktop/Git/rom_humandroid
 python3 -m venv ax_12a/mujoco/.venv
 source ax_12a/mujoco/.venv/bin/activate
 ```
@@ -82,6 +80,13 @@ PY
 `CUDA available: True` ပေါ်နေရင် GPU ကို အသုံးပြုနိုင်သည်။ `False`
 ပေါ်နေရင် CPU ဖြင့်လည်း လေ့ကျင့်နိုင်သည်။
 
+အထူးသတိ: Ubuntu မှာ Python 3.11.0 release candidate အသုံးပြုနေပါက
+PyTorch မှ `sys.get_int_max_str_digits` ကို ရှာ၍ AttributeError ဖြစ်နိုင်သည်။
+လက်ရှိ [`train_stand.py`](/home/mr_robot/Desktop/Git/rom_humandroid/ax_12a/mujoco/train_stand.py)
+တွင် ထို API မရှိသည့် interpreter များအတွက် compatibility shim ထည့်ထားသည်။
+သို့သော် အကြံပြုသည်မှာ ထို release candidate ကို မသုံးဘဲ final
+Python 3.11 သို့မဟုတ် ယင်းအထက် stable Python ထည့်သွင်းရန် ဖြစ်သည်။
+
 ### 4. MuJoCo environment ကို ချက်ချင်းစမ်းသပ်ရန်
 
 Training မစမီ environment reset နှင့် step တစ်ခုကို အောင်မြင်စေသည်ကို
@@ -109,6 +114,48 @@ PY
 Observation shape သည် `(28,)` ဖြစ်သင့်သည်။ Error ပေါ်လာပါက
 မော်ဒယ်ထဲရှိ joint နှင့် actuator name များကို မပြောင်းဘဲ
 အထက်တွင်ပြထားသော model load test ကို အရင်ပြန်စစ်ပါ။
+
+#### Observation vector အတွင်းရှိ ၂၈ ခုလုံး
+
+Observation တစ်ခုစီ၏ dtype သည် `float32` ဖြစ်ပြီး
+[`train_stand.py`](/home/mr_robot/Desktop/Git/rom_humandroid/ax_12a/mujoco/train_stand.py)
+တွင်အောက်ပါအစီအစဉ်ဖြင့် ဖန်တီးသည်။
+
+| Observation index | အရေအတွက် | အဓိပ္ပါယ် |
+| --- | ---: | --- |
+| 0-2 | 3 | Base position `(x, y, z)` |
+| 3-5 | 3 | Base၏ local `z`/up direction ကို world frame တွင်ဖော်ပြသော unit vector `(x, y, z)`; index 5 သည် up direction၏ z component ဖြစ်သည် |
+| 6-11 | 6 | Free joint base velocity: linear velocity `(x, y, z)` ထို့နောက် angular velocity `(x, y, z)` |
+| 12-19 | 8 | Left/right 4 joint ချင်းစီ၏ position: hip, thigh, knee နှင့် foot joint |
+| 20-27 | 8 | အထက်ပါ joint ၈ ခု၏ velocity |
+
+Joint position နှင့် velocity များ၏ အစီအစဉ်မှာ အောက်ပါ 8 ခုအတိုင်းဖြစ်သည်။
+
+```text
+left_hip_joint
+left_thigh_joint
+left_knee_joint
+left_foot_joint
+right_hip_joint
+right_thigh_joint
+right_knee_joint
+right_foot_joint
+```
+
+စုစုပေါင်း observation အရေအတွက်ကို အောက်ပါအတိုင်းလည်း စစ်နိုင်သည်။
+
+```text
+3 base position
++ 3 base up vector
++ 6 base velocity
++ 8 joint positions
++ 8 joint velocities
+= 28
+```
+
+ဤ 28 က observation ကင်းလှည့်ချက်များ၏ အရေအတွက်သာဖြစ်ပြီး robot အတွက်
+actuator အရေအတွက်ကို မဖော်ပြပါ။ လက်ရှိ environment တွင် action vector
+အရေအတွက်မှာ joint 8 ခုနှင့် actuator 8 ခုကြောင့် `(8,)` ဖြစ်သည်။
 
 ### 5. PPO training ကို စတင်ရန်
 
