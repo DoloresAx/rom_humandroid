@@ -1,3 +1,7 @@
-.venv/
 __pycache__/
 runs/
+
+
+**/.venv/*
+!**/.venv/README.md
+!**/.venv/.gitkeep
